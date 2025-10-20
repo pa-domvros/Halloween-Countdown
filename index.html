@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Halloween EFL Countdown</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configure Tailwind to use a spooky font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;600;800&display=swap');
+        .font-spooky {
+            font-family: 'Creepster', cursive;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d0124; /* Deep Purple/Black */
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 flex-col">
+
+    <div id="app-container" class="w-full max-w-lg bg-gray-900 shadow-2xl rounded-xl p-6 md:p-10 border-4 border-orange-500 transform transition duration-500 hover:scale-[1.02]">
+
+        <!-- HEADER & COUNTDOWN -->
+        <header class="text-center mb-6">
+            <h1 class="font-spooky text-6xl md:text-7xl text-orange-400 mb-2 tracking-wider transform -rotate-1 hover:-rotate-2 transition duration-300">
+                Hallowe'en Countdown
+            </h1>
+            <p id="countdown-display" class="text-3xl font-bold text-green-400 my-4 shadow-lg rounded-lg bg-gray-800 p-2 border border-green-500">
+                Loading...
+            </p>
+        </header>
+
+        <!-- LEVEL TOGGLE -->
+        <section class="mb-8 p-3 bg-gray-800 rounded-lg shadow-inner">
+            <h2 class="text-lg text-gray-300 font-semibold mb-2 text-center">Select Your English Level:</h2>
+            <div class="flex justify-center space-x-3">
+                <button data-level="A2" class="level-btn w-1/3 py-2 text-sm font-bold rounded-lg transition duration-200 border-2 border-transparent bg-indigo-600 text-white hover:bg-indigo-700">
+                    A2 (Easy)
+                </button>
+                <button data-level="B1" class="level-btn w-1/3 py-2 text-sm font-bold rounded-lg transition duration-200 border-2 border-transparent bg-purple-600 text-white hover:bg-purple-700">
+                    B1 (Medium)
+                </button>
+                <button data-level="B2" class="level-btn w-1/3 py-2 text-sm font-bold rounded-lg transition duration-200 border-2 border-transparent bg-pink-600 text-white hover:bg-pink-700">
+                    B2 (Hard)
+                </button>
+            </div>
+        </section>
+
+        <!-- FACT DISPLAY CARD -->
+        <section id="fact-card" class="min-h-[250px] bg-gray-800 rounded-lg shadow-xl p-5 border-2 border-gray-700">
+            <div id="content-display">
+                <!-- Content will be injected here -->
+            </div>
+            <p id="level-indicator" class="text-xs text-gray-500 mt-4 text-right">
+                Current Level: -
+            </p>
+        </section>
+
+        <!-- Error Message (Hidden by default) -->
+        <div id="too-early-message" class="hidden text-center mt-6 p-4 bg-yellow-900 border border-yellow-500 rounded-lg text-yellow-200 shadow-md">
+            <p class="font-bold">Wait for the Magic!</p>
+            <p>The 7-Day Halloween Facts start on October 24th. Come back later!</p>
+        </div>
+
+        <!-- CHEAT / TESTING PANEL -->
+        <section class="mt-4 p-3 bg-gray-800 rounded-lg shadow-inner border border-gray-700">
+            <h2 class="text-sm text-gray-400 font-semibold mb-2 text-center">Tutor Testing Mode (Cheat)</h2>
+            <div class="flex items-center justify-center space-x-2">
+                <label for="day-override" class="text-white text-sm font-medium">Set Days Until Halloween (0-7):</label>
+                <input type="number" id="day-override" min="0" max="7" value="" placeholder="e.g. 5" class="w-20 p-1 text-center bg-gray-900 text-orange-400 rounded-lg border border-gray-600 focus:border-orange-500">
+            </div>
+        </section>
+
+    </div>
+
+    <!-- NEW FOOTER -->
+    <footer class="mt-8 text-center text-xs text-gray-500 w-full max-w-lg">
+        <p>🎃🧙 Created by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved 🧙🎃</p>
+    </footer>
+
+    <script>
+        // --- 1. EFL FACTS DATA ---
+        // N = Days Until Halloween (31 - Current Day)
+        // Data now uses '|ANSWER:' separator for click-to-reveal functionality.
+        // HINTS/EXAMPLES HAVE BEEN REMOVED FROM VOCABULARY QUESTIONS.
+        const HALLOWEEN_FACTS = {
+            7: { // Fact for Oct 24
+                A2: {
+                    text: "The word 'Halloween' is a short name. It means 'All Hallows' Evening'. This night is before a Christian holy day called All Saints' Day.",
+                    grammar: "Complete the sentence with the correct form of <strong>'to be'</strong>: This night _________ before a Christian holy day. |ANSWER: is",
+                    vocab: "Find a synonym for <strong>'short'</strong> that means 'not long'. |ANSWER: brief",
+                },
+                B1: {
+                    text: "The word Halloween is actually a short version of 'All Hallows’ Eve'. This means the evening before the Christian holiday known as All Saints’ Day, which is celebrated on November 1st.",
+                    grammar: "Identify the <strong>relative pronoun</strong> used in the text and explain what it refers to (e.g., which, who, that). |ANSWER: which (refers to 'All Saints’ Day')",
+                    vocab: "What is a <strong>'version'</strong>? |ANSWER: A particular form of something that is different from other forms.",
+                },
+                B2: {
+                    text: "The name 'Halloween' is a contraction of 'All Hallows’ Eve', signifying the night preceding All Saints' Day (All Hallows' Day) on November 1st. This connection highlights the holiday's blend of pagan and Christian observances.",
+                    grammar: "Rewrite the sentence fragment 'signifying the night preceding...' using a <strong>relative clause</strong>. |ANSWER: which signifies the night that precedes...",
+                    vocab: "Explain the meaning of <strong>'contraction'</strong> in the context of language. |ANSWER: A shortened word formed by combining two words (e.g., 'do not' becomes 'don't').",
+                },
+                title: "The Name: All Hallows' Eve",
+                emoji: "🎃"
+            },
+            6: { // Fact for Oct 25
+                A2: {
+                    text: "Halloween started in Ireland a long time ago. It was a Celtic festival called Samhain. People thought the ghosts of dead people came back to Earth on this night.",
+                    grammar: "Find an example of the <strong>Simple Past Tense</strong> (e.g., started, thought, came) in the fact. |ANSWER: started / thought / came",
+                    vocab: "What do you call the spirits of dead people? |ANSWER: ghosts",
+                },
+                B1: {
+                    text: "Halloween began with the ancient Celtic festival of Samhain, celebrated over 2,000 years ago in Ireland. It marked the end of summer. People believed the barrier between the worlds of the living and the dead became thin.",
+                    grammar: "Explain the difference in meaning between <strong>'began'</strong> (simple past) and <strong>'has begun'</strong> (present perfect). |ANSWER: 'Began' refers to a finished action in the past; 'has begun' refers to an action started in the past that is still relevant now.",
+                    vocab: "Find a synonym for <strong>'ancient'</strong>. |ANSWER: very old / historic",
+                },
+                B2: {
+                    text: "Tracing its roots back to the Celtic festival of Samhain, celebrated around 2,000 years ago, Halloween originated in Ireland. Samhain marked the harvest's end and the onset of winter, during which time it was widely believed that the veil between the realms of the living and the dead was at its most porous.",
+                    grammar: "Identify the use of the <strong>present participle</strong> in the first phrase (e.g., 'Tracing its roots...'). |ANSWER: 'Tracing' is a present participle used to introduce an adverbial phrase, showing simultaneous action or cause.",
+                    vocab: "What does <strong>'porous'</strong> mean in the context of a barrier or veil? |ANSWER: Easily passed or penetrated; having many holes or gaps.",
+                },
+                title: "The Beginning: Celtic Roots",
+                emoji: "👻"
+            },
+            5: { // Fact for Oct 26
+                A2: {
+                    text: "Why are the colors orange and black? Orange is like the harvest and fire. Black is like the dark and night. They are the colors of Halloween.",
+                    grammar: "Complete the question: _________ are the colors orange and black? |ANSWER: Why",
+                    vocab: "What does <strong>'harvest'</strong> mean? |ANSWER: Collecting crops from the fields at the end of autumn.",
+                },
+                B1: {
+                    text: "Orange and black are the main colors of Halloween. Orange represents the autumn harvest and the warmth of bonfires. Black is traditionally used to symbolize death and darkness, which is linked to the cold winter.",
+                    grammar: "Identify the word that describes a thing (noun) by telling you its purpose (e.g., <strong>bon</strong>fires). |ANSWER: bonfire (or compound noun)",
+                    vocab: "What does the color black <strong>'symbolize'</strong>? |ANSWER: To represent an idea or quality.",
+                },
+                B2: {
+                    text: "The classic Halloween palette of orange and black carries significant symbolism. Orange is used to represent the resilience of the autumn harvest and the warmth of ancient bonfires, while black embodies the traditional themes of death, darkness, and the approaching cold winter season.",
+                    grammar: "Identify the use of the <strong>present participle</strong> in the phrase 'the approaching cold winter season'. |ANSWER: 'approaching' is a present participle functioning as an adjective modifying 'season'.",
+                    vocab: "What is a <strong>'palette'</strong> in the context of colors? |ANSWER: A range of colors used by an artist or in a particular context.",
+                },
+                title: "The Colors: Orange & Black",
+                emoji: "🟠⚫"
+            },
+            4: { // Fact for Oct 27
+                A2: {
+                    text: "The first Jack-o'-Lanterns were not pumpkins! People in Ireland used turnips or potatoes to make the scary faces. They brought the pumpkin tradition to America.",
+                    grammar: "Change 'They brought the tradition' to the <strong>Passive Voice</strong> (e.g., The tradition...). |ANSWER: The tradition was brought by them.",
+                    vocab: "Find the word for the things we grow in the ground to eat. |ANSWER: root vegetables",
+                },
+                B1: {
+                    text: "Jack-o'-Lanterns started in Ireland, where people carved scary faces into turnips and potatoes, not pumpkins. They did this to scare away a spirit named Stingy Jack. Irish immigrants brought the tradition to America, where they started using pumpkins.",
+                    grammar: "Identify the use of the <strong>infinitive of purpose</strong> (e.g., 'to make', 'to scare'). |ANSWER: 'to make the scary faces' and 'to scare away a spirit'.",
+                    vocab: "What does <strong>'scare away'</strong> mean? |ANSWER: To frighten someone/something so they leave.",
+                },
+                B2: {
+                    text: "Historically, the first Jack-o'-Lanterns were not carved from pumpkins, which are native to America, but from root vegetables like turnips and large potatoes in Ireland. This was inspired by the folk tale of 'Stingy Jack,' who was doomed to roam the Earth with only a carved vegetable to light his way.",
+                    grammar: "Identify and explain the function of the phrase <strong>'which are native to America'</strong>. |ANSWER: It is a non-defining relative clause, providing extra information about 'pumpkins'.",
+                    vocab: "What is a <strong>'folk tale'</strong>? |ANSWER: A traditional story passed down through generations.",
+                },
+                title: "The First Jack-o'-Lanterns",
+                emoji: "🎃"
+            },
+            3: { // Fact for Oct 28
+                A2: {
+                    text: "Trick-or-treating is a fun game today. But long ago, poor people asked for food or money. They promised to pray for the dead people in return. This was called 'souling'.",
+                    grammar: "Find an example of the <strong>Simple Present</strong> and the <strong>Simple Past</strong> tense in the text. |ANSWER: Simple Present: is; Simple Past: asked, promised, was called",
+                    vocab: "What word means the opposite of <strong>'poor'</strong>? |ANSWER: rich / wealthy",
+                },
+                B1: {
+                    text: "The tradition of 'trick-or-treating' may come from a custom called 'souling' in medieval Europe. Poor people would go door-to-door asking for 'soul cakes' in exchange for promising to pray for the house owner's dead relatives.",
+                    grammar: "What does the <strong>modal verb 'may'</strong> indicate in the first sentence? |ANSWER: possibility / uncertainty",
+                    vocab: "What does <strong>'in exchange for'</strong> mean? |ANSWER: Giving one thing and receiving another.",
+                },
+                B2: {
+                    text: "The contemporary practice of trick-or-treating is believed to be derived from 'souling' in medieval Europe, where less fortunate individuals would visit wealthy homes during Allhallowtide. They would receive 'soul cakes' in return for offering prayers for the souls of the departed family members of the givers.",
+                    grammar: "Identify the <strong>passive structure</strong> used in the first sentence (e.g., is believed...). |ANSWER: is believed to be derived from",
+                    vocab: "What is a synonym for <strong>'contemporary'</strong>? |ANSWER: modern / current",
+                },
+                title: "The Origin of Trick-or-Treat",
+                emoji: "🍬"
+            },
+            2: { // Fact for Oct 29
+                A2: {
+                    text: "Why do we see black cats at Halloween? Long ago, many people thought black cats were bad luck. They also believed that witches could change into black cats to hide.",
+                    grammar: "Find the <strong>modal verb</strong> that shows possibility or ability in the past. |ANSWER: could",
+                    vocab: "What is a synonym for <strong>'bad luck'</strong>? |ANSWER: misfortune / jinx",
+                },
+                B1: {
+                    text: "Black cats became connected to Halloween during the Middle Ages in Europe. Many people believed they were the 'familiars' (assistants) of witches. In some countries, like the UK, seeing a black cat can mean good luck!",
+                    grammar: "Explain the difference between <strong>'could'</strong> (past ability) and <strong>'can'</strong> (present ability) as used in this context. |ANSWER: 'Could' suggests a past possibility/ability (witches were able to change); 'can' suggests a present possibility (seeing a cat is able to mean good luck).",
+                    vocab: "What is a <strong>'familiar'</strong> in this context? |ANSWER: An evil spirit or animal companion of a witch.",
+                },
+                B2: {
+                    text: "The pervasive association of black cats with Halloween stems from the Middle Ages when they were unjustly linked to witchcraft and deemed 'familiars' of witches. Ironically, while they signify bad luck in parts of the US, British and Japanese folklore often considers them to be symbols of good fortune.",
+                    grammar: "Identify the <strong>adverb</strong> in the text that expresses contradiction or surprise. |ANSWER: Ironically",
+                    vocab: "What does <strong>'pervasive'</strong> mean? |ANSWER: Spreading widely throughout an area or a group of people.",
+                },
+                title: "Black Cats and Witches",
+                emoji: "🐈‍⬛"
+            },
+            1: { // Fact for Oct 30
+                A2: {
+                    text: "People used to wear scary clothes or masks. Why? They hoped that ghosts would think they were ghosts too and leave them alone! It was like a disguise.",
+                    grammar: "Find the phrase that describes a <strong>repeated action in the past</strong>. |ANSWER: used to wear",
+                    vocab: "What is a <strong>'disguise'</strong>? |ANSWER: Something you wear to change how you look, so people don't know you.",
+                },
+                B1: {
+                    text: "The tradition of wearing costumes also comes from the Celts. During Samhain, they would wear scary masks or animal skins. They did this to disguise themselves so that wandering spirits wouldn't recognize them.",
+                    grammar: "Identify the use of <strong>'would'</strong> to describe a typical past habit (e.g., they <strong>would</strong> wear masks). |ANSWER: 'would wear' (used to show a repeated action in the past).",
+                    vocab: "What does <strong>'recognize'</strong> mean? |ANSWER: To know someone or something because you have seen or heard them before.",
+                },
+                B2: {
+                    text: "The custom of donning Halloween costumes is rooted in the ancient Samhain festival. Celts would wear unsettling disguises, such as animal heads and skins, as a form of camouflage, hoping that the restless spirits wandering the Earth would mistake them for one of their own.",
+                    grammar: "Explain the difference between <strong>'would wear'</strong> (past habit) and <strong>'were wearing'</strong> (past continuous). |ANSWER: 'Would wear' describes a repeated action or custom in the past. 'Were wearing' describes an action happening at a specific time in the past.",
+                    vocab: "What does <strong>'donning'</strong> mean? |ANSWER: A formal way of saying 'putting on'.",
+                },
+                title: "Costumes and Disguises",
+                emoji: "🦸"
+            },
+            0: { // Fact for Oct 31 (Halloween!) - No exercises needed
+                A2: {
+                    text: "It is Halloween! Go and have fun! Happy Halloween!",
+                    grammar: "",
+                    vocab: "",
+                },
+                B1: {
+                    text: "Today is October 31st! The countdown is over. I hope you have a fantastic and fun Halloween!",
+                    grammar: "",
+                    vocab: "",
+                },
+                B2: {
+                    text: "Happy Halloween! The day is finally here. Enjoy the festivities and may your night be filled with plenty of treats!",
+                    grammar: "",
+                    vocab: "",
+                },
+                title: "HAPPY HALLOWEEN!",
+                emoji: "🎉"
+            }
+        };
+
+        // --- 2. STATE MANAGEMENT ---
+        let currentLevel = 'B1'; // Default to B1 (Intermediate)
+        let daysOverride = null; // New state for the cheat mode
+
+        // --- 3. UTILITY FUNCTIONS ---
+
+        function toggleAnswer(questionElement) {
+            const answerDiv = questionElement.querySelector('.answer-content');
+            const arrowSpan = questionElement.querySelector('[data-arrow]');
+
+            if (answerDiv.classList.contains('hidden')) {
+                answerDiv.classList.remove('hidden');
+                arrowSpan.classList.add('rotate-90');
+                arrowSpan.classList.remove('rotate-0');
+            } else {
+                answerDiv.classList.add('hidden');
+                arrowSpan.classList.remove('rotate-90');
+                arrowSpan.classList.add('rotate-0');
+            }
+        }
+
+        function calculateDaysUntilHalloween() {
+            // If cheat mode is active, use the override value
+            if (daysOverride !== null) {
+                return daysOverride;
+            }
+
+            const today = new Date();
+            // Set the target date to October 31st of the current year
+            const halloween = new Date(today.getFullYear(), 9, 31); 
+            const msPerDay = 1000 * 60 * 60 * 24;
+
+            // Handle the case where Halloween has passed (e.g., Nov 1st or later)
+            if (today > halloween) {
+                return 0; 
+            }
+            
+            // Calculate days remaining
+            const daysUntil = Math.ceil((halloween.getTime() - today.getTime()) / msPerDay);
+            return daysUntil;
+        }
+
+        // --- 4. RENDER FUNCTION ---
+
+        function updateUI(level) {
+            const daysUntil = calculateDaysUntilHalloween();
+            const contentDiv = document.getElementById('content-display');
+            const countdownDisplay = document.getElementById('countdown-display');
+            const levelIndicator = document.getElementById('level-indicator');
+            const tooEarlyMessage = document.getElementById('too-early-message');
+
+            const factKey = daysUntil > 7 ? 'too_early' : daysUntil;
+            
+            // 1. Update Countdown Display
+            if (daysUntil === 0) {
+                countdownDisplay.textContent = "IT'S HALLOWEEN!";
+                countdownDisplay.classList.remove('text-green-400', 'border-green-500');
+                countdownDisplay.classList.add('text-pink-400', 'border-pink-500');
+            } else if (daysUntil > 7) {
+                 countdownDisplay.textContent = `${daysUntil} DAYS UNTIL HALLOWEEN!`;
+                 countdownDisplay.classList.remove('text-pink-400', 'border-pink-500');
+                 countdownDisplay.classList.add('text-green-400', 'border-green-500');
+            } else {
+                // Display the actual calendar date the fact is for (only if not in override mode)
+                let dateInfo = '';
+                if (daysOverride === null) {
+                    dateInfo = `(Fact for Oct ${31 - daysUntil})`;
+                }
+                countdownDisplay.textContent = `${daysUntil} DAYS LEFT! ${dateInfo}`;
+                countdownDisplay.classList.remove('text-pink-400', 'border-pink-500');
+                countdownDisplay.classList.add('text-green-400', 'border-green-500');
+            }
+
+            // 2. Handle Too Early Message
+            if (daysUntil > 7) {
+                tooEarlyMessage.classList.remove('hidden');
+                contentDiv.innerHTML = `<p class="text-center text-gray-500 py-16">The fun facts will start 7 days before Halloween!</p>`;
+                levelIndicator.textContent = 'Current Level: -';
+                return;
+            } else {
+                tooEarlyMessage.classList.add('hidden');
+            }
+
+            // 3. Update Fact Content
+            const factData = HALLOWEEN_FACTS[factKey][level];
+            const factTitle = HALLOWEEN_FACTS[factKey].title;
+            const factEmoji = HALLOWEEN_FACTS[factKey].emoji;
+            
+            // Check if there are exercises (Day 0 has none)
+            const hasExercises = factData.grammar.length > 0 && factData.vocab.length > 0;
+            
+            if (!hasExercises) {
+                // Day 0 (Halloween) UI
+                 contentDiv.innerHTML = `
+                    <h3 class="text-3xl font-bold text-pink-400 mb-3 flex items-center justify-center text-center animate-pulse">
+                        ${factEmoji} ${factTitle} ${factEmoji}
+                    </h3>
+                    <p class="text-xl text-gray-200 leading-relaxed text-center p-4 bg-gray-700 rounded-lg shadow-md transition duration-500 hover:bg-gray-600">
+                        ${factData.text}
+                    </p>`;
+            } else {
+                // Split question and answer for Grammar and Vocab
+                const [gQuestion, gAnswer] = factData.grammar.split('|ANSWER:').map(s => s.trim());
+                const [vQuestion, vAnswer] = factData.vocab.split('|ANSWER:').map(s => s.trim());
+
+                // Day 1-7 UI with Interactive Exercises
+                 contentDiv.innerHTML = `
+                    <h3 class="text-3xl font-bold text-orange-400 mb-4 flex items-center justify-center text-center">
+                        ${factEmoji} ${factTitle} ${factEmoji}
+                    </h3>
+                    <p class="text-lg text-gray-200 leading-relaxed text-center p-3 mb-4 bg-gray-700 rounded-lg shadow-md border border-gray-600">
+                        ${factData.text}
+                    </p>
+
+                    <div class="space-y-4">
+                        <!-- GRAMMAR EXERCISE -->
+                        <div class="p-3 bg-indigo-900/50 rounded-lg border-l-4 border-indigo-400 shadow-md cursor-pointer transition duration-200 hover:bg-indigo-900" onclick="toggleAnswer(this)">
+                            <h4 class="text-lg font-bold text-indigo-300 mb-1 flex items-center justify-between">
+                                📝 Grammar Challenge:
+                                <span class="text-indigo-300 text-xl transform transition duration-300 rotate-0" data-arrow>▶</span>
+                            </h4>
+                            <p class="text-white mb-2">${gQuestion}</p>
+                            <div class="answer-content hidden mt-2 pt-2 border-t border-indigo-700 bg-indigo-950 p-3 rounded-md">
+                                <strong class="text-indigo-200">Answer:</strong> <span class="text-indigo-200">${gAnswer}</span>
+                            </div>
+                        </div>
+
+                        <!-- VOCABULARY EXERCISE -->
+                        <div class="p-3 bg-pink-900/50 rounded-lg border-l-4 border-pink-400 shadow-md cursor-pointer transition duration-200 hover:bg-pink-900" onclick="toggleAnswer(this)">
+                            <h4 class="text-lg font-bold text-pink-300 mb-1 flex items-center justify-between">
+                                📖 Vocabulary Task:
+                                <span class="text-pink-300 text-xl transform transition duration-300 rotate-0" data-arrow>▶</span>
+                            </h4>
+                            <p class="text-white mb-2">${vQuestion}</p>
+                            <div class="answer-content hidden mt-2 pt-2 border-t border-pink-700 bg-pink-950 p-3 rounded-md">
+                                <strong class="text-pink-200">Answer:</strong> <span class="text-pink-200">${vAnswer}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 4. Update Level Indicator
+            levelIndicator.textContent = `Current Level: ${level}`;
+
+            // 5. Update Button Styling
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.classList.remove('border-orange-400', 'shadow-xl', 'ring-4', 'ring-orange-500/50');
+                if (btn.dataset.level === level) {
+                    btn.classList.add('border-orange-400', 'shadow-xl', 'ring-4', 'ring-orange-500/50');
+                }
+            });
+        }
+
+        // --- 5. INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            window.toggleAnswer = toggleAnswer; // Expose to global scope for onclick handler
+            const dayOverrideInput = document.getElementById('day-override');
+
+            // Set up level button event listeners
+            document.querySelectorAll('.level-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    currentLevel = event.target.dataset.level;
+                    updateUI(currentLevel);
+                });
+            });
+
+            // Set up cheat mode listener
+            dayOverrideInput.addEventListener('input', (event) => {
+                const value = parseInt(event.target.value);
+                if (value >= 0 && value <= 7) {
+                    daysOverride = value;
+                    event.target.classList.remove('border-red-500');
+                } else if (event.target.value === '') {
+                    daysOverride = null; // Disable cheat mode
+                    event.target.classList.remove('border-red-500');
+                } else {
+                    // Invalid input
+                    daysOverride = null; 
+                    event.target.classList.add('border-red-500');
+                }
+                updateUI(currentLevel);
+            });
+
+            // Run initial update (defaulting to B1)
+            updateUI(currentLevel);
+        });
+    </script>
+</body>
+</html>
